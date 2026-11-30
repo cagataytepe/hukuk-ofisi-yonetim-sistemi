@@ -176,7 +176,7 @@ function fileStatusTone(status) {
     .replace(/\s+/g, " ");
 
   if (["açık", "acik", "aktif", "devam ediyor"].includes(normalized)) return "success";
-  if (["kapalı", "kapali", "kapandı", "kapandi"].includes(normalized)) return "";
+  if (["kapalı", "kapali", "kapandı", "kapandi"].includes(normalized) || /^kapal[ıi] \(/.test(normalized)) return "";
   if (normalized.includes("karara çıkmış") || normalized.includes("karara cikmis") || normalized.includes("sonuçlandı") || normalized.includes("sonuclandi")) return "file-status-decision";
   if (normalized.includes("istinaf")) return "file-status-appeal";
   if (normalized.includes("yargıtay") || normalized.includes("yargitay") || normalized.includes("temyiz")) return "file-status-supreme";

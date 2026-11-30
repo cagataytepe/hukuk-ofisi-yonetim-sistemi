@@ -8300,6 +8300,10 @@
                   <option>Ödeme Planında</option>
                   <option>İnfaz</option>
                   <option>Açık (Durdurulmuş)</option>
+                  <option>Kapalı (İnfaz)</option>
+                  <option>Kapalı (Haricen Tahsil)</option>
+                  <option>Kapalı (Takipsizlik)</option>
+                  <option>Kapalı (Yetkisizlik)</option>
                 </select>
                 <select id="searchLawyer" aria-label="Sorumlu avukata göre filtrele"></select>
               </div>
@@ -10195,13 +10199,20 @@
     }
 
     const lawsuitFileStatusOptions = ["Açık", "İstinafta", "Yargıtayda", "Karara Çıkmış", "Kapalı"];
+    const enforcementClosedStatusOptions = [
+      "Kapalı (İnfaz)",
+      "Kapalı (Haricen Tahsil)",
+      "Kapalı (Takipsizlik)",
+      "Kapalı (Yetkisizlik)"
+    ];
     const enforcementFileStatusOptions = [
       "Açık",
       "Ödeme Planında",
       "Tahsilat Aşamasında",
       "İnfaz",
       "Açık (Durdurulmuş)",
-      "Kapalı"
+      "Kapalı",
+      ...enforcementClosedStatusOptions
     ];
     const lawsuitFileStatusFilterOptions = [
       "Açık",
@@ -10215,7 +10226,8 @@
       "Açık (Durdurulmuş)",
       "Tahsilat Aşamasında",
       "İnfaz",
-      "Kapalı"
+      "Kapalı",
+      ...enforcementClosedStatusOptions
     ];
     const enforcementFollowTypeOptions = [
       "İlamsız Takip",
@@ -10921,7 +10933,18 @@
         : `<span class="pill green" title="Süresi içinde tamamlandı">Süresi İçinde Tamamlandı</span>`;
     }
 
+    function isClosedStatusVariant(status) {
+      return /^Kapalı (.+)$/.test(String(status || "").trim());
+    }
+
+    function fileStatusMatchesFilter(status, filterValue) {
+      if (!filterValue) return true;
+      if (status === filterValue) return true;
+      return filterValue === "Kapalı" && isClosedStatusVariant(status);
+    }
+
     function statusClass(status) {
+      if (isClosedStatusVariant(status)) return "closed";
       if (["Açık", "Devam Ediyor", "Duruşmalı", "Aktif", "Bekliyor", "Kısmi Ödendi"].includes(status)) return "open";
       if (["Kapalı", "Kapandı", "Tamamlandı"].includes(status)) return "closed";
       if (["Temyiz", "Yargıtayda"].includes(status)) return "supreme";
@@ -10933,7 +10956,7 @@
     }
 
     function isClosedFileStatus(status) {
-      return ["Kapalı", "Kapandı", "Karara Çıkmış", "Sonuçlandı"].includes(status);
+      return ["Kapalı", "Kapandı", "Karara Çıkmış", "Sonuçlandı"].includes(status) || isClosedStatusVariant(status);
     }
 
     function renderFileTypeBadge(fileType) {
@@ -16573,7 +16596,7 @@
         const statusMatches = !status
           || (status === "__dashboard_other__"
             ? dashboardStatusGroup(file.status, filter === "İcra Dosyası" ? "enforcement" : "lawsuit") === "Diğer"
-            : file.status === status);
+            : fileStatusMatchesFilter(file.status, status));
         return typeMatches
           && (filter === "İcra Dosyası" || !lawsuitType || file.fileType === lawsuitType)
           && (filter !== "İcra Dosyası" || !followType || normalizeFollowType(file.followType || file.followUpType) === followType)
@@ -16718,6 +16741,7 @@
     function dashboardStatusGroup(status, kind) {
       const value = String(status || "").trim();
       if (!value) return "Diğer";
+      if (kind === "enforcement" && isClosedStatusVariant(value)) return "Kapalı";
       const lawsuit = ["Açık", "Aktif", "Devam Ediyor", "Beklemede", "İstinaf", "İstinafta", "Yargıtay", "Yargıtayda", "Karara Çıkmış", "Kapalı", "Kapandı", "Sonuçlandı"];
       const enforcement = ["Açık", "Aktif", "Devam Ediyor", "Haciz Aşaması", "Ödeme Planı", "Ödeme Planında", "Tahsil Edildi", "Takipsiz", "İnfaz", "Açık (Durdurulmuş)", "Durdurulmuş", "Kapalı", "Kapandı"];
       const allowed = kind === "enforcement" ? enforcement : lawsuit;
@@ -17180,7 +17204,7 @@
         const queryMatches = !q || String(haystack).toLocaleLowerCase("tr-TR").includes(q);
         return queryMatches
           && (!caseType || c.type === caseType)
-          && (!status || c.status === status)
+          && fileStatusMatchesFilter(c.status, status)
           && (!lawyer || samePersonValue(c.responsibleLawyer || c.lawyer, lawyer));
       });
     }
